@@ -40,6 +40,7 @@ body {
 }
 
 button,
+input,
 textarea {
   color: inherit;
   font: inherit;
@@ -52,6 +53,7 @@ textarea {
 }
 
 button:focus-visible,
+input:focus-visible,
 a:focus-visible,
 textarea:focus-visible,
 [tabindex="-1"]:focus-visible {
@@ -243,6 +245,22 @@ textarea:focus-visible,
 .interview-form,
 .result-content {
   max-width: 47rem;
+}
+
+.question-count-field {
+  margin-bottom: 2rem;
+}
+
+.number-field {
+  max-width: 8rem;
+  min-height: 3rem;
+  padding: 0.55rem 0.8rem;
+}
+
+.field-help {
+  margin: 0.5rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
 }
 
 .section-heading {
@@ -534,6 +552,106 @@ textarea:focus-visible,
   line-height: 1.9;
 }
 
+.question-reviews {
+  margin-top: clamp(3.5rem, 7vw, 6rem);
+  padding-top: clamp(2rem, 4vw, 3rem);
+  border-top: 1px solid var(--line);
+}
+
+.result-section-heading {
+  margin-bottom: 2rem;
+}
+
+.result-section-heading .question-meta {
+  margin-bottom: 0.55rem;
+}
+
+.result-section-heading h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3vw, 3rem);
+  line-height: 1.1;
+}
+
+.question-review-list {
+  display: grid;
+  gap: 2rem;
+}
+
+.question-review {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.question-review:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.question-review-heading {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+}
+
+.question-review-index {
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.question-review h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.review-grid {
+  display: grid;
+  margin-top: 1.35rem;
+  gap: 1.25rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.review-card {
+  min-width: 0;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+
+.review-card h4 {
+  margin: 0 0 0.55rem;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.review-card p,
+.approach-list {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.review-card p {
+  white-space: pre-wrap;
+}
+
+.approach-list {
+  padding-left: 1.2rem;
+}
+
+.approach-list li + li {
+  margin-top: 0.35rem;
+}
+
 .feedback-columns {
   display: grid;
   margin-top: clamp(3rem, 6vw, 5rem);
@@ -676,6 +794,10 @@ textarea:focus-visible,
 
   .round-number {
     font-size: 7rem;
+  }
+
+  .review-grid {
+    grid-template-columns: 1fr;
   }
 
   .answer-history {
