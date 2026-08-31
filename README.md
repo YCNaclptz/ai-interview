@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 面談室 AI 面試模擬器
 
-## Getting Started
+輸入一份職缺描述後，AI 面試官會進行三輪繁體中文問答。每一題會依職缺內容與先前回答決定追問或切換主題；第三題回答完成後，系統會提供總分、表現摘要、優點與改善建議。
 
-First, run the development server:
+## 環境設定
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+在專案根目錄的 `.env.local` 設定 OpenAI-compatible LiteLLM 端點：
+
+```dotenv
+LITELLM_BASE_URL=https://your-litellm-host/v1
+LITELLM_API_KEY=your-api-key
+LITELLM_MODEL=your-model-name
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+這些變數只由伺服器端的 `/interview` Route Handler 讀取，不需要也不應加上 `NEXT_PUBLIC_` 前綴。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+目前版本是無登入、由瀏覽器攜帶完整問答內容的 MVP。若要公開部署，請在平台閘道或既有登入層加入可跨執行個體運作的 rate limit；不要用單一 Node.js 程序內的計數器當成正式防護。
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 本機執行
 
-## Learn More
+```bash
+npm install
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+開啟 [http://localhost:3000](http://localhost:3000) 後即可開始練習。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 驗證
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npm run build
+```
