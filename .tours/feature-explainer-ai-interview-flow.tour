@@ -1,0 +1,72 @@
+{
+  "$schema": "https://aka.ms/codetour-schema",
+  "title": "AI 面試流程：從 UI 到模型回饋",
+  "description": "以 feature-explainer 視角，沿著面談室的三階段 UI、/interview API 與 OpenAI-compatible 模型回應，追蹤一次面試如何完成。",
+  "steps": [
+    {
+      "directory": "app",
+      "title": "App Router 根目錄",
+      "description": "先從 `app` 目錄建立地圖：根 layout、首頁 page 與 `/interview` Route Handler 都在這裡，Next.js 以檔案與目錄形成 UI/API 入口。這讓後續 UI→API 追蹤有固定起點；易漏點是 `app/interview/types.ts` 只提供共用型別，不會自行產生 endpoint。"
+    },
+    {
+      "file": "app/layout.tsx",
+      "pattern": "export default function RootLayout",
+      "title": "RootLayout 的全域邊界",
+      "description": "所有路由先經 `RootLayout`：它載入 `globals.css`，輸出 `lang=\"zh-Hant\"` 的 `<html>`/`<body>`，並由 metadata/viewport 設定頁面描述與 edge-to-edge 視口；safe-area 則由 CSS inset 落實。易漏點是 `children` 才承接頁面，面試的 mutable state 不在這個全域 layout。"
+    },
+    {
+      "file": "app/page.tsx",
+      "pattern": "type Screen = \"setup\"",
+      "title": "Home 的三階段 UI state",
+      "description": "`Home` 是 client component，`screen` 只允許 `setup`、`interview`、`result`，再與職缺、題數、`turns`、目前問題、結果、loading/error 一起驅動條件渲染。流程因此能在同一頁切換而不靠路由；易漏點是 `turns` 才是累積對話真相，`screen` 只是顯示階段。"
+    },
+    {
+      "file": "app/page.tsx",
+      "pattern": "async function startInterview",
+      "title": "開始模擬面試",
+      "description": "按下開始時先 trim 職缺，檢查最短長度 20 與 1–10 題，再鎖定 loading，將空 `[]` 交給 `requestInterview`；收到 `phase: \"question\"` 後清掉舊回合、保存第一題並切到 `interview`。易漏點是起始呼叫明確帶入 `requestedTotalQuestions`，避免 state 尚未更新而讀到舊題數。"
+    },
+    {
+      "file": "app/page.tsx",
+      "pattern": "async function requestInterview",
+      "title": "每一輪都攜帶完整 turns",
+      "description": "每一輪都由 `requestInterview` POST `/interview`，payload 同時帶 trimmed `jobDescription`、題數與完整 `nextTurns`；送出答案前先以 `...turns` 加上新回合，後端因此能重建完整上下文。易漏點是不能只傳最新回答，否則追問與最終逐題回饋會失去前文。"
+    },
+    {
+      "file": "app/interview/route.ts",
+      "pattern": "export async function POST",
+      "title": "POST 驗證與 phase 分流",
+      "description": "Route Handler 先以 `readRequestJson` 限制 `application/json` 與 body 大小，再由 `parseInterviewRequest` 嚴格檢查欄位、字串長度、題數範圍與 turns 形狀；驗證後以 `turns.length === totalQuestions` 決定組 question 或 result prompt。易漏點是不可只相信瀏覽器的 min/max 或 `screen`。"
+    },
+    {
+      "file": "app/interview/route.ts",
+      "pattern": "UNTRUSTED_INTERVIEW_DATA",
+      "title": "Prompt 的 untrusted boundary",
+      "description": "題目與評分 prompt 把職缺、問題、回答序列化到 `<UNTRUSTED_INTERVIEW_DATA>` 區塊，system message 明定它們只是資料並拒絕改規則、洩漏秘密或改變格式的要求；這只是 prompt 層的語意分隔。易漏點是分隔標記不是安全解析器，仍要靠 server validation 與輸出驗證。"
+    },
+    {
+      "file": "app/interview/route.ts",
+      "pattern": "async function callModel",
+      "title": "OpenAI-compatible 呼叫與 timeout",
+      "description": "模型呼叫集中於 `callModel`：使用 `LITELLM_BASE_URL` 正規化出的 `/chat/completions` endpoint，以 Bearer key、model、messages 發出 OpenAI-compatible POST；`AbortController` 與 45 秒 `Promise.race` 將逾時轉成 504 並清理 timer。易漏點是 API key 只在 server config，不能進 client bundle。"
+    },
+    {
+      "file": "app/interview/route.ts",
+      "pattern": "function normalizeResult",
+      "title": "模型輸出的 normalization",
+      "description": "上游回應先經 `extractModelContent`/`parseModelObject`，再由 `normalizeResult` 將 score、文字、清單與 questionReviews 做型別、長度與數量整理；不合約就拋 `ModelOutputError`，避免任意模型文字直接送進 UI。易漏點是 question phase 另走 `normalizeQuestion`，不能用 result schema 解析所有回應。"
+    },
+    {
+      "file": "app/page.tsx",
+      "pattern": "const review = result.questionReviews\\[index\\]",
+      "title": "結果的 index alignment",
+      "description": "完成回饋以 `turns.map((turn, index))` 渲染題目，並用同一個 `index` 取 `result.questionReviews[index]`；server 的 `normalizeQuestionReviews` 也要求長度等於題數、`questionNumber` 依序為 1..N，確保回答、架構與參考答案對位。易漏點是只能沿用陣列順序，不要讓模型提供的 questionNumber 直接改變 UI 順序。"
+    },
+    {
+      "file": "app/globals.css",
+      "pattern": "focus-visible|@media \\(max-width: 56rem\\)",
+      "title": "Responsive 與 accessibility CSS",
+      "description": "全域 CSS 以 `.workspace` grid 與 56rem/40rem media queries 將雙欄收成單欄、review cards/feedback 變成垂直布局並保留 safe-area；同時以 `:focus-visible` outline，配合頁面的 heading、label、`aria-live`、`aria-busy` 支援鍵盤與輔助技術。易漏點是 `prefers-reduced-motion` 與 `pointer: coarse` 也會改變動畫和觸控按鈕高度，新增 UI 要維持這些邊界。"
+    }
+  ]
+}

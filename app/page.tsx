@@ -13,12 +13,26 @@ import type {
   InterviewTurn,
 } from "@/app/interview/types";
 
+// 本頁是面試工作階段的 Client Component：狀態留在瀏覽器，並透過
+// `/interview` 與伺服器交換已驗證的面試資料；頁面不直接信任任何回應內容。
+/** 角色描述的最短輸入長度，需與 Route Handler 的請求驗證保持一致。 */
 const MIN_JOB_DESCRIPTION_LENGTH = 20;
+/** 角色描述的前端輸入上限，避免在請求送出前累積超出服務端契約的內容。 */
 const MAX_JOB_DESCRIPTION_LENGTH = 6_000;
+/** 單一回答的前端輸入上限，與服務端每輪回答的資料邊界一致。 */
 const MAX_ANSWER_LENGTH = 4_000;
 
+/**
+ * 只描述畫面階段，不代表伺服器的 phase；兩者在請求成功後才由事件處理器同步。
+ */
 type Screen = "setup" | "interview" | "result";
 
+/**
+ * 從 HTTP 回應邊界擷取可供使用者閱讀的錯誤。
+ *
+ * 回應先以 `unknown` 接收，因為網路資料可能不是預期 JSON；只有明確的
+ * `{ error: string }` 才會穿透，其他形狀一律使用不洩漏內部細節的通用訊息。
+ */
 function responseErrorMessage(payload: unknown) {
   if (
     typeof payload === "object" &&
@@ -32,10 +46,22 @@ function responseErrorMessage(payload: unknown) {
   return "面試官暫時無法回應，請稍後再試一次。";
 }
 
+/**
+ * 驗證值是否為可顯示的非空字串。
+ *
+ * 這個 type guard 只負責判斷，不會回傳去除空白後的新值；呼叫端若要送出
+ * 正規化文字，仍須明確呼叫 `trim()`。
+ */
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+/**
+ * 驗證未知資料是否為由非空字串組成的陣列。
+ *
+ * `requireItems` 是回饋清單的最低內容邊界；預設允許空陣列，供只需檢查元素
+ * 型別的逐題架構驗證使用。
+ */
 function isStringArray(value: unknown, requireItems = false): value is string[] {
   return (
     Array.isArray(value) &&
@@ -44,6 +70,12 @@ function isStringArray(value: unknown, requireItems = false): value is string[] 
   );
 }
 
+/**
+ * 驗證一筆逐題回饋的最小可用形狀，讓 UI 可安全讀取架構與參考回答。
+ *
+ * 項目數與非空條件是前端對服務端回應的防禦性檢查；此函式不負責清理或
+ * 修改文字，亦不以問題文字作為回饋識別碼。
+ */
 function isQuestionReview(
   value: unknown,
 ): value is InterviewResult["questionReviews"][number] {
@@ -59,6 +91,12 @@ function isQuestionReview(
   );
 }
 
+/**
+ * 驗證未知值是否為包含邊界的整數。
+ *
+ * 題數與題號使用同一個判斷，拒絕小數、`NaN`、無限大及超出協定範圍的值，
+ * 以免未可信回應改變本地流程進度。
+ */
 function isIntegerInRange(
   value: unknown,
   minimum: number,
@@ -72,6 +110,13 @@ function isIntegerInRange(
   );
 }
 
+/**
+ * 在瀏覽器資料邊界建立可供畫面使用的面試成功回應。
+ *
+ * `phase` 會決定後續欄位契約：進行中回應必須有合法題號與問題，完成回應
+ * 必須有合法評分與清單欄位；逐題數量另由 `requestInterview` 對照本地歷史。
+ * 驗證失敗時回傳 `false`，不會部分接受資料。
+ */
 function isInterviewResponse(payload: unknown): payload is InterviewResponse {
   if (typeof payload !== "object" || payload === null || !("phase" in payload)) {
     return false;
@@ -108,7 +153,17 @@ function isInterviewResponse(payload: unknown): payload is InterviewResponse {
   );
 }
 
+/**
+ * 面談室首頁與整場練習的狀態機。
+ *
+ * 畫面依序經過設定、問答與結果三個階段；只有伺服器回應通過
+ * `isInterviewResponse` 及進度檢查後，才會提交下一個階段的本地狀態。
+ * 這使失敗的網路請求不會覆寫正在編輯的回答，也讓結果頁的逐題資料保持
+ * 與 `turns` 的順序一致。
+ */
 export default function Home() {
+  // `questionCountInput` 保留欄位原始文字；`totalQuestions` 是送出後固定的工作階段題數。
+  // 兩者刻意分離，讓使用者編輯中的無效值不會改寫進行中的面試進度。
   const [screen, setScreen] = useState<Screen>("setup");
   const [jobDescription, setJobDescription] = useState("");
   const [questionCountInput, setQuestionCountInput] = useState(
@@ -123,14 +178,28 @@ export default function Home() {
   const [result, setResult] = useState<InterviewResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  // 問題或結果標題設為可程式聚焦但不進 Tab 順序，供階段切換後讀屏器立即得知新內容。
   const focusTarget = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
+    // 設定頁保留表單焦點；只有進入問答或結果，才把焦點移到新的主要標題。
     if (screen !== "setup") {
       focusTarget.current?.focus();
     }
   }, [currentQuestion, result, screen]);
 
+  /**
+   * 向面試端點請求下一題或最終回饋，並在本地提交前檢查流程契約。
+   *
+   * `nextTurns` 是這次請求要交給伺服器的完整已完成歷史；題數則使用建立
+   * 工作階段時固定的 `totalQuestions`。函式本身不更新 React state，只有
+   * 回應形狀、phase、題號及逐題數量都與歷史一致時才把資料交還呼叫端。
+   * 因此網路失敗或不可信回應不會消耗題目，也不會清掉使用者正在編輯的回答。
+   *
+   * @param nextTurns 送往服務端的完整問答歷史，順序即面試順序。
+   * @param requestedTotalQuestions 本次工作階段承諾的題數；省略時沿用已固定值。
+   * @returns 通過資料與進度檢查的題目或結果回應。
+   */
   async function requestInterview(
     nextTurns: InterviewTurn[],
     requestedTotalQuestions = totalQuestions,
@@ -182,6 +251,13 @@ export default function Home() {
     return payload;
   }
 
+  /**
+   * 驗證設定表單並啟動新的面試工作階段。
+   *
+   * 表單值在送出時才成為本次題數；成功取得第一題後才清空舊歷史並切到
+   * 問答畫面，讓失敗請求保留原設定以便重試。瀏覽器原生 submit 行為由此處
+   * 接管，避免頁面重新載入而遺失 Client Component 狀態。
+   */
   async function startInterview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const description = jobDescription.trim();
@@ -229,6 +305,13 @@ export default function Home() {
     }
   }
 
+  /**
+   * 提交目前回答並依服務端 phase 推進工作階段。
+   *
+   * 送出的 `nextTurns` 只在請求成功後寫回 `turns`；所以發生錯誤時回答仍留在
+   * textarea，使用者可以直接修正或重送。回傳 `question` 代表繼續問答，
+   * `result` 代表已完成固定題數並顯示回饋。
+   */
   async function submitAnswer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedAnswer = answer.trim();
@@ -269,6 +352,11 @@ export default function Home() {
     }
   }
 
+  /**
+   * 重新使用目前職缺開始練習，保留職缺描述與題數欄位但清除本次對話。
+   *
+   * 回到設定畫面而不是直接發送請求，讓使用者能在同一職缺下重新確認設定。
+   */
   function restartSameRole() {
     setTurns([]);
     setCurrentQuestion("");
@@ -278,14 +366,18 @@ export default function Home() {
     setScreen("setup");
   }
 
+  /** 清除目前職缺後重設整場練習，提供從空白設定重新開始的入口。 */
   function clearRole() {
     restartSameRole();
     setJobDescription("");
   }
 
+  // 顯示用流程編號只由畫面階段推導；它不會反過來驅動請求或修改伺服器進度。
   const activeStep = screen === "setup" ? 1 : screen === "interview" ? 2 : 3;
+  // 已完成題數加一是下一題；結果頁會以 totalQuestions 封頂，避免進度顯示超出總題數。
   const questionNumber = Math.min(turns.length + 1, totalQuestions);
   const selectedQuestionCount = Number(questionCountInput);
+  // 設定頁只在原始輸入已是合法整數時顯示題數，避免把 NaN 或越界值當成承諾。
   const setupQuestionCount = isIntegerInRange(
     selectedQuestionCount,
     MIN_QUESTIONS,
@@ -617,6 +709,13 @@ export default function Home() {
   );
 }
 
+/**
+ * 顯示表單共用的錯誤或忙碌狀態。
+ *
+ * 容器固定使用 `aria-live="polite"`，讓狀態變化能被輔助技術讀到而不打斷
+ * 使用者；錯誤優先於 loading 文字，且沒有訊息時保持空容器以維持
+ * `aria-describedby="form-error"` 的穩定目標。
+ */
 function InlineStatus({
   error,
   isLoading,

@@ -1,5 +1,7 @@
+/* Tailwind v4 先匯入基礎與工具樣式；後續語意化 CSS 定義本頁的版面與互動語言。 */
 @import "tailwindcss";
 
+/* 設計 token 集中管理紙張、墨色、強調色、狀態、焦點、字體與動態曲線，讓各畫面共用同一套視覺語彙。 */
 :root {
   --paper: oklch(96.8% 0.018 83);
   --paper-deep: oklch(92.5% 0.026 79);
@@ -26,6 +28,7 @@ html {
   background: var(--paper);
 }
 
+/* body 以每 25% 一道線建立四欄 editorial guide，讓寬版內容保有編輯式對齊基準。 */
 body {
   min-height: 100vh;
   margin: 0;
@@ -66,6 +69,7 @@ textarea:focus-visible,
   color: var(--accent-dark);
 }
 
+/* page-shell 是頁面外殼；邊距合併 safe-area inset，避免瀏海、圓角與手勢區遮住內容。 */
 .page-shell {
   display: flex;
   width: min(100%, 90rem);
@@ -78,6 +82,7 @@ textarea:focus-visible,
   flex-direction: column;
 }
 
+/* masthead 是 header：品牌與階段導覽共用一列，寬度不足時在 56rem 斷點改為垂直排列。 */
 .masthead {
   display: flex;
   min-height: 5.5rem;
@@ -162,6 +167,7 @@ textarea:focus-visible,
   font-weight: 700;
 }
 
+/* workspace 將 editorial intro 與 content panel 分成主從雙欄，並在窄版重排為單欄流程。 */
 .workspace {
   display: grid;
   min-width: 0;
@@ -241,6 +247,7 @@ textarea:focus-visible,
   font-weight: 700;
 }
 
+/* setup-form、interview-form 與 result-content 共用內容寬度上限，維持流程頁一致的閱讀邊界。 */
 .setup-form,
 .interview-form,
 .result-content {
@@ -390,6 +397,7 @@ textarea:focus-visible,
   animation: dot-pulse 900ms var(--ease-out) infinite alternate;
 }
 
+/* loading dots 的後兩顆以遞增延遲錯開脈動，讓等待提示呈現連續節奏而非同拍閃動。 */
 .loading-dots i:nth-child(2) {
   animation-delay: 120ms;
 }
@@ -437,6 +445,7 @@ textarea:focus-visible,
   font-weight: 400;
 }
 
+/* interview 區以回合編號、回答進度與歷史摘要固定目前的面試脈絡。 */
 .round-number {
   margin: 0;
   color: var(--accent);
@@ -539,6 +548,7 @@ textarea:focus-visible,
   font-size: 0.82rem;
 }
 
+/* result 區以主標、摘要、逐題檢視與回饋欄整理完成後的評估內容。 */
 .result-content > h1 {
   font-size: clamp(2.6rem, 5vw, 5rem);
   line-height: 1.05;
@@ -757,6 +767,7 @@ textarea:focus-visible,
   }
 }
 
+/* 56rem：雙欄 workspace 收合為單欄，header、導覽與檢視卡片同步調整為窄版節奏。 */
 @media (max-width: 56rem) {
   body {
     background: var(--paper);
@@ -805,6 +816,7 @@ textarea:focus-visible,
   }
 }
 
+/* 40rem：進一步收窄手機內距、導覽與資訊列，保留可讀性並避免內容互相擠壓。 */
 @media (max-width: 40rem) {
   .page-shell {
     padding-right: max(1rem, env(safe-area-inset-right));
@@ -867,12 +879,14 @@ textarea:focus-visible,
   }
 }
 
+/* 依裝置的 hover/pointer capability 提供品牌 hover 回饋，避免把觸控裝置當成精準指標操作。 */
 @media (hover: hover) and (pointer: fine) {
   .brand:hover .brand-mark {
     background: var(--accent-dark);
   }
 }
 
+/* pointer: coarse 時放大主要操作的 touch target，讓手指點按保留足夠命中面積。 */
 @media (pointer: coarse) {
   .primary-action,
   .text-action {
@@ -880,6 +894,7 @@ textarea:focus-visible,
   }
 }
 
+/* 尊重 prefers-reduced-motion：保留狀態切換，但把捲動、動畫與轉場縮至幾乎零，降低暈動風險。 */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
