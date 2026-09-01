@@ -69,6 +69,28 @@ textarea:focus-visible,
   color: var(--accent-dark);
 }
 
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.75rem;
+  left: -20rem;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.5rem 0.85rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  left: 1rem;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
 /* page-shell 是頁面外殼；邊距合併 safe-area inset，避免瀏海、圓角與手勢區遮住內容。 */
 .page-shell {
   display: flex;
@@ -92,36 +114,14 @@ textarea:focus-visible,
   border-bottom: 1px solid var(--line);
 }
 
-.brand {
-  display: inline-flex;
-  min-height: 2.75rem;
+.masthead-tools {
+  display: flex;
+  min-width: 0;
   align-items: center;
-  gap: 0.8rem;
-  color: var(--ink);
-  text-decoration: none;
+  justify-content: flex-end;
+  gap: clamp(1.25rem, 3vw, 3.2rem);
 }
 
-.brand-mark {
-  width: 0.72rem;
-  height: 2.6rem;
-  background: var(--accent);
-  transform: skewY(-12deg);
-}
-
-.brand strong,
-.brand small {
-  display: block;
-}
-
-.brand strong {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1.1;
-}
-
-.brand small,
 .eyebrow,
 .kicker,
 .question-meta,
@@ -132,11 +132,33 @@ textarea:focus-visible,
   letter-spacing: 0.15em;
 }
 
-.brand small {
-  margin-top: 0.2rem;
+.home-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  align-items: center;
+  gap: 0.45rem;
   color: var(--ink-soft);
-  font-size: 0.62rem;
-  letter-spacing: 0.11em;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.home-link span:last-child {
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 400;
+  transition: transform 120ms var(--ease-out);
+}
+
+.home-link:hover {
+  color: var(--accent-dark);
+}
+
+.home-link:hover span:last-child {
+  transform: translate(0.15rem, -0.15rem);
 }
 
 .stage-nav {
@@ -188,8 +210,27 @@ textarea:focus-visible,
 
 .content-panel {
   display: flex;
+  position: relative;
   padding-left: clamp(2.5rem, 6vw, 6.5rem);
   align-items: flex-start;
+}
+
+.content-panel::before {
+  position: absolute;
+  top: clamp(3.5rem, 8vw, 7rem);
+  left: clamp(2.5rem, 6vw, 6.5rem);
+  width: 2.5rem;
+  height: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.content-panel--interview::before {
+  width: 4rem;
+}
+
+.content-panel--result::before {
+  width: 5.5rem;
 }
 
 .content-panel > * {
@@ -251,7 +292,17 @@ textarea:focus-visible,
 .setup-form,
 .interview-form,
 .result-content {
+  position: relative;
   max-width: 47rem;
+}
+
+.setup-form,
+.interview-form {
+  padding-top: 1.75rem;
+}
+
+.result-content {
+  padding-top: 1.75rem;
 }
 
 .question-count-field {
@@ -623,14 +674,49 @@ textarea:focus-visible,
 .review-grid {
   display: grid;
   margin-top: 1.35rem;
-  gap: 1.25rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .review-card {
   min-width: 0;
   padding-top: 0.8rem;
   border-top: 1px solid var(--line);
+}
+
+.review-card-original {
+  padding: 1.25rem clamp(1rem, 3vw, 2rem) 1.5rem;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  background: color-mix(in oklab, var(--paper-deep), var(--paper) 58%);
+}
+
+.review-card-original h4 {
+  color: var(--accent-dark);
+}
+
+.review-card-original p {
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.95;
+}
+
+.review-followups {
+  display: grid;
+  min-width: 0;
+  gap: 1.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.review-card-guidance,
+.review-card-reference {
+  padding: 1rem 1rem 0;
+  border-top-color: var(--line);
+}
+
+.review-card-reference {
+  border-left: 1px solid var(--line);
+  padding-left: 1.5rem;
 }
 
 .review-card h4 {
@@ -799,6 +885,11 @@ textarea:focus-visible,
     padding-left: 0;
   }
 
+  .content-panel::before {
+    top: 3rem;
+    left: 0;
+  }
+
   .editorial-intro h1 {
     max-width: 12ch;
   }
@@ -809,6 +900,15 @@ textarea:focus-visible,
 
   .review-grid {
     grid-template-columns: 1fr;
+  }
+
+  .review-followups {
+    grid-template-columns: 1fr;
+  }
+
+  .review-card-reference {
+    border-left: 0;
+    padding-left: 1rem;
   }
 
   .answer-history {
@@ -825,6 +925,17 @@ textarea:focus-visible,
 
   .masthead {
     min-height: 8rem;
+  }
+
+  .masthead-tools {
+    width: 100%;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .home-link {
+    min-height: 2.75rem;
   }
 
   .stage-nav li {
@@ -876,13 +987,6 @@ textarea:focus-visible,
     align-items: flex-start;
     flex-direction: column;
     justify-content: center;
-  }
-}
-
-/* 依裝置的 hover/pointer capability 提供品牌 hover 回饋，避免把觸控裝置當成精準指標操作。 */
-@media (hover: hover) and (pointer: fine) {
-  .brand:hover .brand-mark {
-    background: var(--accent-dark);
   }
 }
 

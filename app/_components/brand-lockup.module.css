@@ -1,0 +1,76 @@
+.brand {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--brand-ink, var(--ink, #252630));
+  text-decoration: none;
+}
+
+.mark {
+  position: relative;
+  display: block;
+  width: 0.78rem;
+  height: 2.6rem;
+  flex: none;
+  background: var(--brand-accent, var(--accent, #963b2f));
+  transform: skewY(-12deg);
+}
+
+.mark span {
+  position: absolute;
+  top: 0.5rem;
+  right: -0.27rem;
+  width: 0.22rem;
+  height: 1.6rem;
+  background: color-mix(
+    in oklab,
+    var(--brand-accent, var(--accent, #963b2f)),
+    var(--brand-ink, var(--ink, #252630)) 28%
+  );
+}
+
+.copy {
+  display: block;
+}
+
+.name,
+.tagline {
+  display: block;
+}
+
+.name {
+  font-family: var(--font-display, "Noto Serif TC", "Songti TC", serif);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+}
+
+.tagline {
+  margin-top: 0.2rem;
+  color: var(--brand-muted, var(--ink-soft, #5f5b58));
+  font-family: var(--font-body, "Noto Sans TC", "Microsoft JhengHei", sans-serif);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  line-height: 1.2;
+}
+
+@media (max-width: 30rem) {
+  .brand {
+    gap: 0.65rem;
+  }
+
+  .mark {
+    height: 2.35rem;
+  }
+
+  .name {
+    font-size: 1.1rem;
+  }
+
+  .tagline {
+    font-size: 0.56rem;
+  }
+}
