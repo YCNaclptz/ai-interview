@@ -339,6 +339,28 @@
   transform: rotate(2.4deg);
 }
 
+.interfacePreviewLink {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: min(100%, 37rem);
+  text-decoration: none;
+  transition: transform 220ms var(--landing-ease);
+}
+
+.interfacePreviewLink:hover {
+  transform: translateY(-0.4rem);
+}
+
+.interfacePreviewLink:hover .interfacePreview {
+  box-shadow: 1.15rem 1.15rem 0 var(--landing-paper-deep);
+}
+
+.interfacePreviewLink:focus-visible {
+  outline: 2px solid var(--landing-accent);
+  outline-offset: 0.45rem;
+}
+
 .interfacePreview::after {
   position: absolute;
   z-index: -1;

@@ -77,6 +77,11 @@ export default function Home() {
             <p className={styles.visualAnnotation}>
               <span>01</span> 從職缺開始
             </p>
+            <Link
+              className={styles.interfacePreviewLink}
+              href="/practice"
+              aria-label="進入練習工作區，開始模擬面試"
+            >
             <figure
               className={styles.interfacePreview}
               aria-labelledby="preview-title"
@@ -124,7 +129,8 @@ export default function Home() {
                 </div>
               </div>
             </figure>
-            <p className={styles.visualCaption}>一個職缺，一次專注的練習。</p>
+            </Link>
+            <p className={styles.visualCaption}>點擊示意畫面，進入練習工作區 ↗</p>
           </div>
         </section>
 
