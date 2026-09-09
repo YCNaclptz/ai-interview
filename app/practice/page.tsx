@@ -18,6 +18,11 @@ import type {
   InterviewResultResponse as InterviewResult,
   InterviewTurn,
 } from "@/app/interview/types";
+import {
+  exportResultAsDocx,
+  exportResultAsPdf,
+  type ExportResultData,
+} from "@/app/_lib/export-result";
 
 // 本頁是面試工作階段的 Client Component：狀態留在瀏覽器，並透過
 // `/interview` 與伺服器交換已驗證的面試資料；頁面不直接信任任何回應內容。
@@ -183,6 +188,7 @@ export default function PracticePage() {
   const [answer, setAnswer] = useState("");
   const [result, setResult] = useState<InterviewResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [error, setError] = useState("");
   // Provider 設定在瀏覽器完成 mount 後才讀取，避免伺服器端碰觸 localStorage。
   const [storedProvider, setStoredProvider] =
@@ -418,6 +424,29 @@ export default function PracticePage() {
   function clearRole() {
     restartSameRole();
     setJobDescription("");
+  }
+
+  /**
+   * 從目前結果頁 state 組出匯出所需的資料。
+   *
+   * 只在 `result` 階段且 `result` 存在時呼叫；`questionReviews` 與 `turns`
+   * 依索引對應，與結果頁的顯示順序一致。
+   */
+  function buildExportData(): ExportResultData {
+    if (!result) {
+      throw new Error("目前沒有可匯出的回饋。");
+    }
+
+    return {
+      jobDescription: jobDescription.trim(),
+      totalQuestions,
+      score: result.score,
+      summary: result.summary,
+      strengths: result.strengths,
+      suggestions: result.suggestions,
+      turns,
+      questionReviews: result.questionReviews,
+    };
   }
 
   // 顯示用流程編號只由畫面階段推導；它不會反過來驅動請求或修改伺服器進度。
@@ -776,6 +805,38 @@ export default function PracticePage() {
                     ))}
                   </ol>
                 </section>
+              </div>
+
+              <div className="export-actions">
+                <p className="export-actions-label">匯出回饋，方便之後複習</p>
+                <div className="export-actions-buttons">
+                  <button
+                    className="text-action"
+                    type="button"
+                    onClick={() => {
+                      void exportResultAsDocx(buildExportData());
+                    }}
+                  >
+                    匯出 Word
+                  </button>
+                  <button
+                    className="text-action"
+                    type="button"
+                    disabled={isExportingPdf}
+                    onClick={() => {
+                      void (async () => {
+                        setIsExportingPdf(true);
+                        try {
+                          await exportResultAsPdf(buildExportData());
+                        } finally {
+                          setIsExportingPdf(false);
+                        }
+                      })();
+                    }}
+                  >
+                    {isExportingPdf ? "產生中…" : "匯出 PDF"}
+                  </button>
+                </div>
               </div>
 
               <div className="result-actions">
