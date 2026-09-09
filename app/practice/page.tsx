@@ -4,6 +4,11 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import BrandLockup from "@/app/_components/brand-lockup";
 import {
+  loadByokSettings,
+  providerLabel,
+  type StoredByokSettings,
+} from "@/app/_lib/byok-settings";
+import {
   DEFAULT_QUESTIONS,
   MAX_QUESTIONS,
   MIN_QUESTIONS,
@@ -179,8 +184,23 @@ export default function PracticePage() {
   const [result, setResult] = useState<InterviewResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  // Provider 設定在瀏覽器完成 mount 後才讀取，避免伺服器端碰觸 localStorage。
+  const [storedProvider, setStoredProvider] =
+    useState<StoredByokSettings | null>(null);
+  const [sessionProvider, setSessionProvider] =
+    useState<StoredByokSettings | null>(null);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   // 問題或結果標題設為可程式聚焦但不進 Tab 順序，供階段切換後讀屏器立即得知新內容。
   const focusTarget = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setStoredProvider(loadByokSettings());
+      setSettingsLoaded(true);
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     // 設定頁保留表單焦點；只有進入問答或結果，才把焦點移到新的主要標題。
@@ -204,14 +224,29 @@ export default function PracticePage() {
   async function requestInterview(
     nextTurns: InterviewTurn[],
     requestedTotalQuestions = totalQuestions,
+    providerSettings = sessionProvider,
   ) {
+    if (!providerSettings) {
+      throw new Error("請先完成 AI 供應商設定，再開始面試。");
+    }
+
     const response = await fetch("/interview", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${providerSettings.apiKey}`,
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({
         jobDescription: jobDescription.trim(),
         totalQuestions: requestedTotalQuestions,
         turns: nextTurns,
+        provider: {
+          id: providerSettings.provider,
+          model: providerSettings.model,
+          ...(providerSettings.provider === "custom"
+            ? { baseUrl: providerSettings.baseUrl }
+            : {}),
+        },
       }),
     });
 
@@ -264,6 +299,11 @@ export default function PracticePage() {
     const description = jobDescription.trim();
     const requestedTotalQuestions = Number(questionCountInput);
 
+    if (!settingsLoaded || !storedProvider) {
+      setError("請先前往 AI 設定，儲存供應商、API key 與模型。");
+      return;
+    }
+
     if (description.length < MIN_JOB_DESCRIPTION_LENGTH) {
       setError(`請至少輸入 ${MIN_JOB_DESCRIPTION_LENGTH} 個字，讓面試官理解職缺需求。`);
       return;
@@ -283,9 +323,15 @@ export default function PracticePage() {
     setError("");
     setIsLoading(true);
     setTotalQuestions(requestedTotalQuestions);
+    const providerSnapshot = { ...storedProvider };
+    setSessionProvider(providerSnapshot);
 
     try {
-      const payload = await requestInterview([], requestedTotalQuestions);
+      const payload = await requestInterview(
+        [],
+        requestedTotalQuestions,
+        providerSnapshot,
+      );
 
       if (payload.phase !== "question") {
         throw new Error("面試尚未開始，卻收到評分結果，請再試一次。");
@@ -363,6 +409,7 @@ export default function PracticePage() {
     setCurrentQuestion("");
     setAnswer("");
     setResult(null);
+    setSessionProvider(null);
     setError("");
     setScreen("setup");
   }
@@ -397,10 +444,16 @@ export default function PracticePage() {
         <BrandLockup />
 
         <div className="masthead-tools">
-          <Link className="home-link" href="/" aria-label="回到面談室首頁">
-            <span>回到面談室首頁</span>
-            <span aria-hidden="true">↗</span>
-          </Link>
+          <nav className="utility-links" aria-label="工作台導覽">
+            <Link className="home-link" href="/">
+              <span>面談室首頁</span>
+              <span aria-hidden="true">↗</span>
+            </Link>
+            <Link className="home-link" href="/settings">
+              <span>AI 設定</span>
+              <span aria-hidden="true">↗</span>
+            </Link>
+          </nav>
 
           <ol className="stage-nav" aria-label="面試流程">
             {["設定職缺", "問答練習", "面試回饋"].map((label, index) => {
@@ -492,6 +545,31 @@ export default function PracticePage() {
                 </div>
               </div>
 
+              <div
+                id="provider-settings-status"
+                className={`provider-status ${storedProvider ? "is-ready" : "is-missing"}`}
+                aria-live="polite"
+              >
+                <div>
+                  <p className="provider-status-label">AI 供應商</p>
+                  {!settingsLoaded ? (
+                    <p>正在讀取這個瀏覽器的設定……</p>
+                  ) : storedProvider ? (
+                    <p>
+                      <strong>{providerLabel(storedProvider.provider)}</strong>
+                      <span aria-hidden="true"> · </span>
+                      <span>{storedProvider.model}</span>
+                    </p>
+                  ) : (
+                    <p>尚未儲存 provider、API key 與模型，暫時無法開始面試。</p>
+                  )}
+                </div>
+                <Link className="provider-settings-link" href="/settings">
+                  {storedProvider ? "變更 AI 設定" : "前往 AI 設定"}
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
+
               <div className="question-count-field">
                 <label className="field-label" htmlFor="total-questions">
                   面試題數
@@ -551,7 +629,12 @@ export default function PracticePage() {
 
               <InlineStatus error={error} isLoading={isLoading} loadingText="面試官正在閱讀職缺……" />
 
-              <button className="primary-action" type="submit" disabled={isLoading}>
+              <button
+                className="primary-action"
+                type="submit"
+                disabled={isLoading || !settingsLoaded || !storedProvider}
+                aria-describedby="provider-settings-status form-error"
+              >
                 <span>{isLoading ? "正在準備第一題" : "開始模擬面試"}</span>
                 <span aria-hidden="true">↗</span>
               </button>
@@ -711,7 +794,7 @@ export default function PracticePage() {
 
       <footer className="footer-note">
         <span>PRIVATE PRACTICE SESSION</span>
-        <span>回答會送至已設定的 AI 服務產生本次內容</span>
+        <span>送出時，回答與 BYOK 金鑰會經由本站伺服器轉送至所選 AI 服務</span>
       </footer>
     </div>
   );

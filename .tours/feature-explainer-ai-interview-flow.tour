@@ -1,12 +1,12 @@
 {
   "$schema": "https://aka.ms/codetour-schema",
   "title": "AI 面試流程：從產品首頁到模型回饋",
-  "description": "以 feature-explainer 視角，沿著面談室的產品首頁 `/`、練習頁 `/practice`、`POST /interview` API 與 OpenAI-compatible 模型回應，追蹤一次面試如何完成。",
+  "description": "以 feature-explainer 視角，沿著面談室的產品首頁 `/`、BYOK 設定 `/settings`、練習頁 `/practice`、`POST /interview` API 與 OpenAI-compatible 模型回應，追蹤一次面試如何完成。",
   "steps": [
     {
       "directory": "app",
       "title": "App Router 根目錄",
-      "description": "先從 `app` 目錄建立地圖：根 layout、產品首頁 `/`、練習頁 `/practice` 與 `/interview` Route Handler 都在這裡，Next.js 以檔案與目錄形成 UI/API 入口。沿著 `/` → `/practice` → `POST /interview` 追蹤即可看見完整流程；易漏點是 `app/interview/types.ts` 只提供共用型別，不會自行產生 endpoint。"
+      "description": "先從 `app` 目錄建立地圖：根 layout、產品首頁 `/`、設定頁 `/settings`、練習頁 `/practice`，以及 `/interview`、`/models` Route Handler 都在這裡。沿著 `/settings` → `/practice` → `POST /interview` 追蹤即可看見完整流程；易漏點是 `app/interview/types.ts` 只提供共用型別，不會自行產生 endpoint。"
     },
     {
       "file": "app/layout.tsx",
@@ -36,28 +36,28 @@
       "file": "app/practice/page.tsx",
       "pattern": "async function requestInterview",
       "title": "每一輪都攜帶完整 turns",
-      "description": "`/practice` 每一輪都由 `requestInterview` POST `/interview`，payload 同時帶 trimmed `jobDescription`、題數與完整 `nextTurns`；送出答案前先以 `...turns` 加上新回合，後端因此能重建完整上下文。易漏點是不能只傳最新回答，否則追問與最終逐題回饋會失去前文。"
+      "description": "`/practice` 每一輪都由 `requestInterview` POST `/interview`，Authorization header 帶使用者的 BYOK key，body 帶 provider/model、trimmed `jobDescription`、題數與完整 `nextTurns`。開始面試時會建立設定快照，之後即使 localStorage 改變也沿用同一組設定；易漏點是 key 不能進 JSON body，也不能只傳最新回答。"
     },
     {
-      "file": "app/interview/route.ts",
-      "pattern": "export async function POST",
+      "file": "app/interview/handler.ts",
+      "pattern": "export async function handleInterviewRequest",
       "title": "POST 驗證與 phase 分流",
-      "description": "Route Handler 先以 `readRequestJson` 限制 `application/json` 與 body 大小，再由 `parseInterviewRequest` 嚴格檢查欄位、字串長度、題數範圍與 turns 形狀；驗證後以 `turns.length === totalQuestions` 決定組 question 或 result prompt。易漏點是不可只相信瀏覽器的 min/max 或 `screen`。"
+      "description": "Route Handler 先以 `readLimitedJsonRequest` 限制 `application/json` 與 body 大小，再由 `parseInterviewRequest` 嚴格檢查欄位、字串長度、題數範圍與 turns 形狀；驗證後以 `turns.length === totalQuestions` 決定組 question 或 result prompt。易漏點是不可只相信瀏覽器的 min/max 或 `screen`。"
     },
     {
-      "file": "app/interview/route.ts",
+      "file": "app/interview/handler.ts",
       "pattern": "UNTRUSTED_INTERVIEW_DATA",
       "title": "Prompt 的 untrusted boundary",
       "description": "題目與評分 prompt 把職缺、問題、回答序列化到 `<UNTRUSTED_INTERVIEW_DATA>` 區塊，system message 明定它們只是資料並拒絕改規則、洩漏秘密或改變格式的要求；這只是 prompt 層的語意分隔。易漏點是分隔標記不是安全解析器，仍要靠 server validation 與輸出驗證。"
     },
     {
-      "file": "app/interview/route.ts",
+      "file": "app/interview/handler.ts",
       "pattern": "async function callModel",
       "title": "OpenAI-compatible 呼叫與 timeout",
-      "description": "模型呼叫集中於 `callModel`：使用 `LITELLM_BASE_URL` 正規化出的 `/chat/completions` endpoint，以 Bearer key、model、messages 發出 OpenAI-compatible POST；`AbortController` 與 45 秒 `Promise.race` 將逾時轉成 504 並清理 timer。易漏點是 API key 只在 server config，不能進 client bundle。"
+      "description": "模型呼叫集中於 `callModel`，再交給 `provider.ts`：OpenAI／OpenRouter 使用固定 endpoint，Custom 只接受公開 HTTPS 443。每次請求重新驗證 DNS 全部位址並固定單一連線位址，同時保留原 hostname 作 TLS SNI，以 Bearer key、model、messages 發出 OpenAI-compatible POST；45 秒 timeout 轉成 504。易漏點是 key 來自同次請求的 Authorization header，不可放進 body、URL、回應或 log。"
     },
     {
-      "file": "app/interview/route.ts",
+      "file": "app/interview/handler.ts",
       "pattern": "function normalizeResult",
       "title": "模型輸出的 normalization",
       "description": "上游回應先經 `extractModelContent`/`parseModelObject`，再由 `normalizeResult` 將 score、文字、清單與 questionReviews 做型別、長度與數量整理；不合約就拋 `ModelOutputError`，避免任意模型文字直接送進 UI。易漏點是 question phase 另走 `normalizeQuestion`，不能用 result schema 解析所有回應。"

@@ -11,6 +11,32 @@ export const MAX_QUESTIONS = 10 as const;
  */
 export const DEFAULT_QUESTIONS = 3 as const;
 
+/** `/interview` 與 `/models` 可選用的上游 provider。 */
+export type ProviderId = "openai" | "openrouter" | "custom";
+
+/**
+ * 使用者本次請求選用的 provider 與模型。
+ *
+ * `baseUrl` 只供 `custom` provider 使用；固定 provider 的 base URL 由服務端
+ * 決定，避免把任意上游位置交給瀏覽器輸入。
+ */
+export interface ProviderSelection {
+  id: ProviderId;
+  model: string;
+  baseUrl?: string;
+}
+
+/** 瀏覽器送往 `/models` 的 provider discovery 請求。 */
+export interface ModelsRequest {
+  provider: ProviderId;
+  baseUrl?: string;
+}
+
+/** `/models` 對前端公開的模型 ID 清單。 */
+export interface ModelsResponse {
+  models: string[];
+}
+
 /**
  * 一場面試中已完成的一輪問答。
  *
@@ -33,6 +59,8 @@ export interface InterviewTurn {
 export interface InterviewRequest {
   /** 用來選擇問題與評分標準的職缺描述。 */
   jobDescription: string;
+  /** 本次請求使用的 provider、模型與（僅 custom 允許的）base URL。 */
+  provider: ProviderSelection;
   /** 本次練習的固定題數，範圍由共享題數常數及服務端驗證共同界定。 */
   totalQuestions?: number;
   /** 先前已成功完成的問答，順序不可重排。 */

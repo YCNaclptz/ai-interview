@@ -36,6 +36,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local dev / test artifacts
+.playwright-mcp/
+.impeccable.md
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

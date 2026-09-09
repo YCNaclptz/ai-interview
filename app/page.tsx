@@ -28,6 +28,11 @@ export default function Home() {
             <li>
               <a href="#privacy">資料使用</a>
             </li>
+            <li>
+              <Link className={styles.settingsNavLink} href="/settings">
+                AI 設定
+              </Link>
+            </li>
           </ul>
         </nav>
 
@@ -56,6 +61,10 @@ export default function Home() {
                 先看流程
                 <span aria-hidden="true">↓</span>
               </a>
+              <Link className={styles.textCta} href="/settings">
+                設定自己的 AI
+                <span aria-hidden="true">↗</span>
+              </Link>
             </div>
 
             <p className={styles.heroNote}>
@@ -220,7 +229,10 @@ export default function Home() {
             <p className={styles.eyebrow}>A CLEAR BOUNDARY</p>
             <h2 id="privacy-title">你的內容，服務這一次練習。</h2>
             <p>
-              面談室目前不要求建立帳號，也不提供跨工作階段的練習紀錄。職缺描述與回答會留在這次瀏覽器工作階段，並在你送出每一輪時傳給 AI 面試服務，用來產生下一題或整理回饋。
+              面談室目前不要求建立帳號，也不提供跨工作階段的練習紀錄。職缺描述與回答只留在這次瀏覽器工作階段；你送出每一輪時，面試內容會經由本站伺服器傳給你選定的 AI 服務，用來產生下一題或整理回饋。
+            </p>
+            <p>
+              你在「AI 設定」頁選擇的 provider、API key、model 與 base URL，會另存於瀏覽器的 localStorage，直到你主動清除。每次面試請求也會把面試資料與 API key 一起經由本站伺服器轉送給所選 provider；面談室程式不會持久化或記錄 API key，但 provider 與 hosting 的資料保留、請求記錄政策仍適用。
             </p>
             <p className={styles.privacyReminder}>
               請不要貼上身分證號、聯絡方式或公司機密等不必要的敏感資料。上游服務的資料保留方式，仍取決於實際部署環境的設定。
@@ -228,12 +240,16 @@ export default function Home() {
           </div>
           <dl className={styles.privacyList}>
             <div>
-              <dt>工作階段</dt>
-              <dd>只保留本次練習</dd>
+              <dt>練習內容</dt>
+              <dd>本次瀏覽器工作階段</dd>
             </div>
             <div>
-              <dt>傳送時機</dt>
-              <dd>你主動送出後</dd>
+              <dt>AI 設定</dt>
+              <dd>localStorage，直到你清除</dd>
+            </div>
+            <div>
+              <dt>傳送路徑</dt>
+              <dd>本站伺服器 → 所選 provider</dd>
             </div>
             <div>
               <dt>請自行避免</dt>
@@ -266,6 +282,7 @@ export default function Home() {
             <a href="#how-it-works">怎麼練習</a>
             <a href="#feedback">回饋方式</a>
             <a href="#privacy">資料使用</a>
+            <Link href="/settings">AI 設定</Link>
             <Link href="/practice">開始練習</Link>
           </nav>
 
